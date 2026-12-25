@@ -3,7 +3,7 @@
 ;   app           C:\Program Files\Umberfield Audio\TheG7, with a Desktop shortcut you can untick
 ; Versions from before the Umberfield Audio folder are removed first, so no plugin is there twice. Presets and settings are kept.
 #ifndef MyVersion
-  #define MyVersion "0.1.0"
+  #define MyVersion "0.1.1"
 #endif
 #define MyApp "TheG7"
 #define MyVst3 "TheG7.vst3"
