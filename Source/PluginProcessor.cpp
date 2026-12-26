@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "bookends/BookendsStrip.h"
 
 const char* const TheG7Processor::sliderIds[g7::kNumSliders] = { "b100", "b200", "b400", "b800", "b1k6", "b3k2", "b6k4", "level" };
 
@@ -20,7 +21,7 @@ TheG7Processor::TheG7Processor()
     : AudioProcessor (BusesProperties()
                           .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-      apvts (*this, nullptr, "STATE", createLayout())
+      apvts (*this, nullptr, "STATE", umberfield::Bookends::with (createLayout()))
 {
 }
 
@@ -41,6 +42,7 @@ std::array<double, g7::kNumSliders> TheG7Processor::readPositions() const
 
 void TheG7Processor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
+    bookends.prepare (sampleRate);
     // No oversampling: the op-amp clipping is alias-suppressed with ADAA and the bands are pre-warped (see G7Dsp.h),
     // so the circuit runs at the host rate with no latency.
     maxBlock = juce::jmax (64, samplesPerBlock);
@@ -55,6 +57,7 @@ void TheG7Processor::prepareToPlay (double sampleRate, int samplesPerBlock)
 
 void TheG7Processor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
+    const auto bookended = bookends.around (buffer);
     juce::ScopedNoDenormals noDenormals;
     const int numCh = juce::jmin (buffer.getNumChannels(), 2);
     if (numCh == 0) return;
@@ -133,7 +136,7 @@ void TheG7Processor::applyPreset (int index)
             p->setValueNotifyingHost (p->convertTo0to1 (t[(size_t) index].marks[(size_t) i]));
 }
 
-juce::AudioProcessorEditor* TheG7Processor::createEditor() { return new TheG7Editor (*this); }
+juce::AudioProcessorEditor* TheG7Processor::createEditor() { return umberfield::withBookends (new TheG7Editor (*this), apvts); }
 
 void TheG7Processor::getStateInformation (juce::MemoryBlock& dest)
 {
@@ -142,6 +145,7 @@ void TheG7Processor::getStateInformation (juce::MemoryBlock& dest)
 
 void TheG7Processor::setStateInformation (const void* data, int size)
 {
+    bookends.off();   // songs from before Bookends open without it
     if (auto xml = getXmlFromBinary (data, size))
         if (xml->hasTagName (apvts.state.getType()))
             apvts.replaceState (juce::ValueTree::fromXml (*xml));

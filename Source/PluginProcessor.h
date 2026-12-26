@@ -3,6 +3,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_dsp/juce_dsp.h>
 #include "dsp/G7Dsp.h"
+#include "bookends/Bookends.h"
 
 // TheG7: circuit model of a vintage 7-band guitar graphic EQ (100 Hz .. 6.4 kHz and Level, +/-15).
 class TheG7Processor : public juce::AudioProcessor
@@ -34,6 +35,7 @@ public:
     void setStateInformation (const void*, int) override;
 
     juce::AudioProcessorValueTreeState apvts;
+    umberfield::Bookends bookends { *this, apvts };   // the pedal's booster and Fetzer Valve, around the whole plugin
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     static const char* const sliderIds[g7::kNumSliders];      // b100 .. b6k4, level
 
